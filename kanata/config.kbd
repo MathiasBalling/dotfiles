@@ -39,7 +39,7 @@ Macbook pro 16" Nordic layout
 )
 
 (deflayer main
-  esc   brdn  brup  A-tab  M-spc   bldn  blup   prev  pp  next  mute  voldwn  volu
+  esc   brdn  brup  C-A-S-M-up  M-spc  bldn  blup   prev  pp  next  mute  voldwn  volu
   caps  _    _    _    _    _    _    _    _    _    _    XX    XX    XX
   _      _    _    _    _    _    _    _    _    _    _    XX    XX    XX
   esc     @s_a  @a_s   @c_d   @m_f    _    _  @m_j  @c_k  @a_l  @s_;    _    _
