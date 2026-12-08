@@ -40,7 +40,10 @@ key-mapping.preset = 'qwerty'
 
 # Mouse follows focus when focused monitor/window changes
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
-# on-focus-changed = ['move-mouse window-lazy-center']
+# Tell sketchybar about every focus change, so it can light the focused
+# window's icon (sketchybar/items/spaces.lua). To make the mouse follow focus
+# as well, add 'move-mouse window-lazy-center' to this list.
+on-focus-changed = ['exec-and-forget sketchybar --trigger aerospace_focus_change']
 
 ################################ Window rules ##################################
 ################################################################################

@@ -13,7 +13,8 @@ return {
   spacing = {
     left = 18, -- between items on the left side
     right = 16, -- between items on the right side
-    inner = 6, -- between a workspace number or app icon and what follows it
+    inner = 6, -- between a workspace number and its app icons
+    icons = 4, -- between the app icons of a workspace
     edge = 16, -- right of the clock, clear of the camera/microphone dot
   },
 

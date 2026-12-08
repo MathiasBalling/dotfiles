@@ -3,11 +3,23 @@ local colors = require("colors")
 local settings = require("settings")
 local divider = require("divider")
 
--- Workspace items are created/removed dynamically, because the set of
--- AeroSpace workspaces changes at runtime (e.g. right after login AeroSpace may
--- only have a temporary workspace like "10" before windows are assigned).
-local spaces = {} -- workspace name -> sketchybar item
-local order = {} -- sorted list of workspace names currently shown
+-- Each workspace is a number item followed by one icon item per window. The
+-- focused workspace's number is blue, and the focused window's icon is lit and
+-- underlined.
+--
+-- Workspaces and their windows change at runtime (e.g. right after login
+-- AeroSpace may only have a temporary workspace like "10"), so items are
+-- created and removed as needed. AeroSpace triggers aerospace_workspace_change
+-- and aerospace_focus_change (see Aerospace/aerospace.toml).
+
+-- Two neighbouring icon items already sit this far apart (the glyphs' own side
+-- space), so only the rest of settings.spacing.icons is added as padding.
+local glyph_gap = 1
+
+local numbers = {} -- workspace name -> number item
+local icons = {} -- workspace name -> list of icon items, one per window
+local window_of = {} -- icon item name -> id of the window it shows
+local order = {} -- workspace names, sorted
 
 local function compare_workspaces(a, b)
   local na, nb = tonumber(a), tonumber(b)
@@ -21,50 +33,86 @@ local function compare_workspaces(a, b)
   return a < b
 end
 
-local function add_space(workspace)
-  local space = sbar.add("item", "item." .. workspace, {
+local function icon_name(workspace, i)
+  return "app." .. workspace .. "." .. i
+end
+
+local function add_workspace(workspace)
+  local number = sbar.add("item", "item." .. workspace, {
     position = "left",
-    padding_right = settings.spacing.left,
     icon = {
       string = workspace,
       color = colors.text.dim,
       highlight_color = colors.accent,
     },
-    -- The icons of the workspace's apps.
-    label = {
-      drawing = false,
-      font = settings.font.apps,
-      padding_left = settings.spacing.inner,
-      color = colors.text.dim,
-      highlight_color = colors.text.bright,
-    },
-    -- Underline for the focused workspace: a 2pt background moved to the
-    -- bottom of the bar. It spans the number and the app icons.
-    background = {
-      drawing = false,
-      color = colors.accent,
-      height = 2,
-      corner_radius = 1,
-      y_offset = -11,
-    },
+    label = { drawing = false },
   })
 
-  space:subscribe("mouse.clicked", function(env)
+  number:subscribe("mouse.clicked", function(env)
     if env.BUTTON ~= "other" then
       sbar.exec("aerospace workspace '" .. workspace .. "'")
     end
   end)
 
-  spaces[workspace] = space
+  numbers[workspace] = number
+  icons[workspace] = {}
 end
 
-local function remove_space(workspace)
+local function remove_workspace(workspace)
   sbar.remove("item." .. workspace)
-  spaces[workspace] = nil
+  for i = 1, #icons[workspace] do
+    sbar.remove(icon_name(workspace, i))
+  end
+  numbers[workspace] = nil
+  icons[workspace] = nil
 end
 
--- Separates the workspaces from the binding mode and the active app.
-divider("divider.workspaces", "left", 0, settings.spacing.left)
+-- Grows or shrinks a workspace's icon items to `count`. Returns true when
+-- items were added or removed.
+local function resize_icons(workspace, count)
+  local list = icons[workspace]
+  local changed = #list ~= count
+
+  while #list < count do
+    local name = icon_name(workspace, #list + 1)
+    local item = sbar.add("item", name, {
+      position = "left",
+      icon = {
+        font = settings.font.apps,
+        color = colors.text.dim,
+        highlight_color = colors.text.bright,
+      },
+      label = { drawing = false },
+      -- Underline for the focused window: a 2pt background moved to the
+      -- bottom of the bar.
+      background = {
+        drawing = false,
+        color = colors.accent,
+        height = 2,
+        corner_radius = 1,
+        y_offset = -11,
+      },
+    })
+
+    item:subscribe("mouse.clicked", function(env)
+      local id = window_of[name]
+      if env.BUTTON ~= "other" and id then
+        sbar.exec(string.format("aerospace focus --window-id %d", id))
+      end
+    end)
+
+    table.insert(list, item)
+  end
+
+  while #list > count do
+    local name = icon_name(workspace, #list)
+    sbar.remove(name)
+    window_of[name] = nil
+    table.remove(list)
+  end
+
+  return changed
+end
 
 -- Keep the workspace items in sorted order, followed by the binding mode
 -- (items/mode.lua) and the active app (items/active_app.lua).
@@ -72,6 +120,9 @@ local function reorder()
   local names = {}
   for _, workspace in ipairs(order) do
     table.insert(names, "item." .. workspace)
+    for i = 1, #icons[workspace] do
+      table.insert(names, icon_name(workspace, i))
+    end
   end
   table.insert(names, "divider.workspaces")
   table.insert(names, "aerospace_mode")
@@ -80,98 +131,136 @@ local function reorder()
   sbar.exec("sketchybar --reorder " .. table.concat(names, " "))
 end
 
-local function update_icons()
-  sbar.exec("aerospace list-windows --all --json --format '%{workspace} %{app-name}'", function(windows)
-    local icon_lines = {}
-    if type(windows) == "table" then
-      for _, window in ipairs(windows) do
-        local lookup = app_icons[window["app-name"]]
-        local icon = (lookup == nil) and app_icons["Default"] or lookup
-        icon_lines[window.workspace] = (icon_lines[window.workspace] or "") .. icon
-      end
+local function render(names, focused_workspace, windows, focused_id)
+  -- Group windows by workspace, in AeroSpace's order.
+  local by_workspace = {}
+  if type(windows) == "table" then
+    for _, window in ipairs(windows) do
+      local list = by_workspace[window.workspace] or {}
+      table.insert(list, window)
+      by_workspace[window.workspace] = list
     end
+  end
 
-    sbar.animate("tanh", 10, function()
-      for workspace, space in pairs(spaces) do
-        local icon_line = icon_lines[workspace]
-        space:set({
-          label = {
-            drawing = icon_line ~= nil,
-            string = icon_line or "",
-          },
-        })
-      end
-    end)
-  end)
+  local current = {}
+  for _, workspace in ipairs(names) do
+    current[workspace] = true
+  end
+
+  local changed = false
+  for workspace in pairs(numbers) do
+    if not current[workspace] then
+      remove_workspace(workspace)
+      changed = true
+    end
+  end
+  for _, workspace in ipairs(names) do
+    if not numbers[workspace] then
+      add_workspace(workspace)
+      changed = true
+    end
+    if resize_icons(workspace, #(by_workspace[workspace] or {})) then
+      changed = true
+    end
+  end
+
+  table.sort(names, compare_workspaces)
+  order = names
+  if changed then
+    reorder()
+  end
+
+  for _, workspace in ipairs(names) do
+    local list = icons[workspace]
+    local workspace_windows = by_workspace[workspace] or {}
+
+    numbers[workspace]:set({
+      icon = { highlight = workspace == focused_workspace },
+      padding_right = #list > 0 and settings.spacing.inner or settings.spacing.left,
+    })
+
+    for i, item in ipairs(list) do
+      local window = workspace_windows[i]
+      local focused = window["window-id"] == focused_id
+      window_of[item.name] = window["window-id"]
+      item:set({
+        icon = {
+          string = app_icons[window["app-name"]] or app_icons["Default"],
+          highlight = focused,
+        },
+        background = { drawing = focused },
+        padding_left = i > 1 and settings.spacing.icons - glyph_gap or 0,
+        padding_right = i == #list and settings.spacing.left or 0,
+      })
+    end
+  end
 end
 
-local function refresh()
-  sbar.exec("aerospace list-workspaces --all --format '%{workspace} %{workspace-is-focused}'", function(output)
-    if type(output) ~= "string" then
-      return
-    end
+-- Events come in bursts (a workspace switch fires several), so a refresh that
+-- arrives while one is running is folded into a single follow-up run.
+local running, again = false, false
 
-    local current = {}
+local function refresh()
+  if running then
+    again = true
+    return
+  end
+  running = true
+
+  local function done()
+    running = false
+    if again then
+      again = false
+      refresh()
+    end
+  end
+
+  sbar.exec("aerospace list-workspaces --all --format '%{workspace} %{workspace-is-focused}'", function(output)
     local names = {}
-    local focused = nil
-    for line in output:gmatch("[^\n]+") do
-      local workspace, is_focused = line:match("^(%S+)%s+(%S+)$")
-      if workspace then
-        current[workspace] = true
-        table.insert(names, workspace)
-        if is_focused == "true" then
-          focused = workspace
+    local focused_workspace = nil
+    if type(output) == "string" then
+      for line in output:gmatch("[^\n]+") do
+        local workspace, is_focused = line:match("^(%S+)%s+(%S+)$")
+        if workspace then
+          table.insert(names, workspace)
+          if is_focused == "true" then
+            focused_workspace = workspace
+          end
         end
       end
     end
 
     -- An empty list means AeroSpace isn't answering yet; keep what we have.
     if #names == 0 then
+      done()
       return
     end
 
-    local changed = false
-    for workspace in pairs(spaces) do
-      if not current[workspace] then
-        remove_space(workspace)
-        changed = true
-      end
-    end
-    for _, workspace in ipairs(names) do
-      if not spaces[workspace] then
-        add_space(workspace)
-        changed = true
-      end
-    end
-
-    table.sort(names, compare_workspaces)
-    order = names
-    if changed then
-      reorder()
-    end
-
-    for workspace, space in pairs(spaces) do
-      local active = workspace == focused
-      space:set({
-        icon = { highlight = active },
-        label = { highlight = active },
-        background = { drawing = active },
-      })
-    end
-
-    update_icons()
+    sbar.exec("aerospace list-windows --all --json --format '%{window-id} %{workspace} %{app-name}'", function(windows)
+      sbar.exec("aerospace list-windows --focused --format '%{window-id}'", function(focused)
+        -- Empty when no window has focus (e.g. an empty workspace).
+        local focused_id = tostring(focused):match("%d+")
+        render(names, focused_workspace, windows, focused_id and tonumber(focused_id))
+        done()
+      end)
+    end)
   end)
 end
 
-sbar.add("event", "aerospace_workspace_change")
+-- Separates the workspaces from the binding mode and the active app.
+divider("divider.workspaces", "left", 0, settings.spacing.left)
 
-local space_window_observer = sbar.add("item", "spaces_observer", {
+sbar.add("event", "aerospace_workspace_change")
+sbar.add("event", "aerospace_focus_change")
+
+local observer = sbar.add("item", "spaces_observer", {
   drawing = false,
   updates = true,
 })
 
-space_window_observer:subscribe({
+observer:subscribe({
   "aerospace_workspace_change",
+  "aerospace_focus_change",
   "space_windows_change",
   "front_app_switched",
   "display_change",
