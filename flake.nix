@@ -17,7 +17,7 @@
     let
       user = "balling";
       hostname = "balling";
-      email = "math260r@gmail.com";
+      email = "mathias@ballingo.dk";
       linuxSystems = [
         "x86_64-linux"
         "aarch64-linux"
