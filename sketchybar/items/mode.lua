@@ -1,5 +1,6 @@
 local colors = require("colors")
 local settings = require("settings")
+local divider = require("divider")
 
 -- Shows the active AeroSpace binding mode, hidden while in "main".
 -- AeroSpace fires aerospace_mode_change from its on-mode-changed callback.
@@ -8,38 +9,31 @@ local mode = sbar.add("item", "aerospace_mode", {
   drawing = false,
   -- The item is hidden most of the time; "when_shown" would drop its events.
   updates = true,
-  icon = {
-    font = {
-      family = settings.font.text,
-      size = 16.0,
-    },
-    padding_left = settings.items.padding.left,
-    padding_right = 4,
-  },
+  padding_right = settings.spacing.left,
   label = {
-    padding_right = settings.items.padding.right,
-  },
-  background = {
-    color = settings.items.colors.background,
-    border_width = 1,
-    height = settings.items.height,
+    padding_left = settings.spacing.inner,
   },
 })
+
+-- Separates the mode from the active app; shown and hidden with the mode.
+local mode_divider = divider("divider.mode", "left", 0, settings.spacing.left)
+mode_divider:set({ drawing = false })
 
 local function show(name)
   if name == nil or name == "" or name == "main" then
     mode:set({ drawing = false })
+    mode_divider:set({ drawing = false })
     return
   end
 
   local style = settings.modes[name] or {}
-  local color = style.color or colors.white
+  local color = style.color or colors.text.bright
   mode:set({
     drawing = true,
     icon = { string = style.icon or "", color = color },
     label = { string = name, color = color },
-    background = { border_color = color },
   })
+  mode_divider:set({ drawing = true })
 end
 
 sbar.add("event", "aerospace_mode_change")

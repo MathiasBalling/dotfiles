@@ -1,77 +1,43 @@
-local icons = require("icons")
 local settings = require("settings")
 local app_icons = require("app_icons")
 local colors = require("colors")
 
-local function capitalize_first(str)
-  return (str:gsub("^%l", string.upper))
-end
-
-sbar.add("item", "active_app_spacer", {
-  position = "left",
-  padding_left = settings.paddings,
-  padding_right = settings.paddings,
-
-  label = { drawing = false },
-  icon = {
-    string = icons.active_app,
-    font = {
-      family = settings.font.text,
-      style = "Bold",
-      size = 21.0,
-    },
-    y_offset = 1,
-    color = settings.items.highlight_color(0),
-  },
-  background = {
-    color = settings.items.colors.background,
-    border_width = 1,
-    height = 15,
-    -- border_color = settings.items.highlight_color(0),
-    border_color = colors.transparent,
-  },
-})
-
 local active = sbar.add("item", "active_app", {
-  padding_left = settings.paddings,
-  padding_right = settings.paddings,
   position = "left",
-  -- icon = { },
+  padding_right = settings.spacing.left,
   icon = {
-    string = "",
-    font = settings.apps_font,
-    -- string = app_icons["neovim"],
-    -- font = settings.apps_font,
-    color = settings.items.highlight_color(0),
-    padding_left = settings.items.padding.left,
+    font = settings.font.apps,
+    color = colors.text.mid,
   },
   label = {
-    string = "",
-    color = settings.items.highlight_color(0),
-    padding_right = settings.items.padding.right,
-  },
-  background = {
-    color = settings.items.colors.background,
-    border_width = 1,
-    height = settings.items.height,
-    -- border_color = settings.items.highlight_color(0),
-    border_color = colors.transparent,
+    color = colors.text.mid,
+    padding_left = settings.spacing.inner,
   },
 })
 
+-- "T3 Code (Nightly)" becomes "T3 Code"; the icon already tells the apps apart.
+local function display_name(app_name)
+  local name = app_name:gsub("%s*%b()$", ""):gsub("^%l", string.upper)
+  return name
+end
+
+local function show(app_name)
+  if app_name == nil or app_name == "" then
+    return
+  end
+  local icon = app_icons[app_name] or app_icons["Default"]
+  active:set({
+    icon = { string = icon },
+    label = { string = display_name(app_name) },
+  })
+end
+
 sbar.exec("aerospace list-windows --focused --format %{app-name}", function(app_name)
-  local lookup = app_icons[app_name]
-  local icon = ((lookup == nil) and app_icons["Default"] or lookup)
-  active:set({ label = { string = app_name }, icon = {
-    string = icon,
-  } })
+  if type(app_name) == "string" then
+    show((app_name:gsub("%s+$", "")))
+  end
 end)
 
 active:subscribe("front_app_switched", function(env)
-  local app_name = env.INFO
-  local lookup = app_icons[app_name]
-  local icon = ((lookup == nil) and app_icons["Default"] or lookup)
-  active:set({ label = { string = capitalize_first(app_name) }, icon = {
-    string = icon,
-  } })
+  show(env.INFO)
 end)

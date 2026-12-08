@@ -1,6 +1,7 @@
 local app_icons = require("app_icons")
 local colors = require("colors")
 local settings = require("settings")
+local divider = require("divider")
 
 -- Workspace items are created/removed dynamically, because the set of
 -- AeroSpace workspaces changes at runtime (e.g. right after login AeroSpace may
@@ -23,38 +24,29 @@ end
 local function add_space(workspace)
   local space = sbar.add("item", "item." .. workspace, {
     position = "left",
+    padding_right = settings.spacing.left,
     icon = {
-      font = {
-        family = settings.font.numbers,
-      },
       string = workspace,
-      padding_left = settings.items.padding.left,
-      padding_right = 0,
-      color = settings.items.default_color(workspace),
-      highlight_color = settings.items.highlight_color(workspace),
+      color = colors.text.dim,
+      highlight_color = colors.accent,
     },
+    -- The icons of the workspace's apps.
     label = {
       drawing = false,
-      padding_right = settings.items.padding.right,
-      color = settings.items.default_color(workspace),
-      highlight_color = settings.items.highlight_color(workspace),
-      font = settings.apps_font,
+      font = settings.font.apps,
+      padding_left = settings.spacing.inner,
+      color = colors.text.dim,
+      highlight_color = colors.text.bright,
     },
-    padding_right = 0,
-    padding_left = 0,
+    -- Underline for the focused workspace: a 2pt background moved to the
+    -- bottom of the bar. It spans the number and the app icons.
     background = {
-      color = settings.items.colors.background,
-      border_width = 1,
-      height = settings.items.height,
-      border_color = colors.transparent,
+      drawing = false,
+      color = colors.accent,
+      height = 2,
+      corner_radius = 1,
+      y_offset = -11,
     },
-  })
-
-  -- Padding space between each item
-  sbar.add("item", "item." .. workspace .. "padding", {
-    position = "left",
-    script = "",
-    width = settings.items.gap,
   })
 
   space:subscribe("mouse.clicked", function(env)
@@ -68,20 +60,22 @@ end
 
 local function remove_space(workspace)
   sbar.remove("item." .. workspace)
-  sbar.remove("item." .. workspace .. "padding")
   spaces[workspace] = nil
 end
 
+-- Separates the workspaces from the binding mode and the active app.
+divider("divider.workspaces", "left", 0, settings.spacing.left)
+
 -- Keep the workspace items in sorted order, followed by the binding mode
--- (items/mode.lua) and the active app items.
+-- (items/mode.lua) and the active app (items/active_app.lua).
 local function reorder()
   local names = {}
   for _, workspace in ipairs(order) do
     table.insert(names, "item." .. workspace)
-    table.insert(names, "item." .. workspace .. "padding")
   end
+  table.insert(names, "divider.workspaces")
   table.insert(names, "aerospace_mode")
-  table.insert(names, "active_app_spacer")
+  table.insert(names, "divider.mode")
   table.insert(names, "active_app")
   sbar.exec("sketchybar --reorder " .. table.concat(names, " "))
 end
@@ -104,9 +98,6 @@ local function update_icons()
           label = {
             drawing = icon_line ~= nil,
             string = icon_line or "",
-          },
-          icon = {
-            padding_right = icon_line and settings.items.padding.right or 0,
           },
         })
       end
@@ -164,6 +155,7 @@ local function refresh()
       space:set({
         icon = { highlight = active },
         label = { highlight = active },
+        background = { drawing = active },
       })
     end
 

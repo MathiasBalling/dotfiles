@@ -1,23 +1,21 @@
 local settings = require("settings")
 local colors = require("colors")
 
--- Equivalent to the --default domain
+-- Equivalent to the --default domain. Items start with no padding and no
+-- background, so all spacing comes from settings.spacing.
 sbar.default({
   updates = "when_shown",
+  padding_left = 0,
+  padding_right = 0,
   icon = {
     font = {
       family = settings.font.text,
       style = "Bold",
       size = 14.0,
     },
-    color = colors.white,
-    padding_left = settings.paddings,
-    padding_right = settings.paddings,
-    background = {
-      image = {
-        corner_radius = settings.items.corner_radius,
-      },
-    },
+    color = colors.text.bright,
+    padding_left = 0,
+    padding_right = 0,
   },
   label = {
     font = {
@@ -25,34 +23,14 @@ sbar.default({
       style = "Semibold",
       size = 13.0,
     },
-    color = colors.white,
-    padding_left = settings.paddings,
-    padding_right = settings.paddings,
+    color = colors.text.bright,
+    padding_left = 0,
+    padding_right = 0,
   },
   background = {
-    height = settings.items.height,
-    corner_radius = settings.items.corner_radius,
-    border_width = 2,
-    border_color = colors.bg2,
-    image = {
-      corner_radius = settings.items.corner_radius,
-      border_color = colors.grey,
-      border_width = 1,
-    },
+    drawing = false,
+    border_width = 0,
+    corner_radius = 0,
   },
-  popup = {
-    background = {
-      border_width = 2,
-      corner_radius = settings.items.corner_radius,
-      border_color = colors.popup.border,
-      color = colors.popup.bg,
-      shadow = {
-        drawing = true,
-      },
-    },
-    blur_radius = 50,
-  },
-  padding_left = settings.paddings,
-  padding_right = settings.paddings,
   scroll_texts = true,
 })

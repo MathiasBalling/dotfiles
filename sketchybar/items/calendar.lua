@@ -1,29 +1,18 @@
 local settings = require("settings")
-local colors = require("colors")
-local cal = sbar.add("item", {
-  icon = { string = "", color = settings.items.highlight_color(0), padding_left = settings.items.padding.left },
-  label = {
-    align = "center",
-    color = settings.items.highlight_color(0),
-    padding_right = settings.items.padding.right,
-  },
-  background = {
-    color = settings.items.colors.background,
-    border_width = 1,
-    height = settings.items.height,
-    -- border_color = settings.items.highlight_color(0),
-    border_color = colors.transparent,
-  },
+
+local cal = sbar.add("item", "calendar", {
   position = "right",
-  update_freq = 15,
+  padding_left = settings.spacing.right,
   -- Keep clear of the camera/microphone privacy dot at the screen edge.
-  padding_right = 16,
+  padding_right = settings.spacing.edge,
+  icon = { drawing = false },
+  update_freq = 15,
 })
 
 local function update()
-  local date = os.date("%d. %b")
-  local time = os.date("%H:%M")
-  cal:set({ label = date .. " " .. time })
+  -- "Tue 8 Dec  21:15". %e pads single-digit days with a space; squeeze it out.
+  local date = os.date("%a %e %b"):gsub("%s+", " ")
+  cal:set({ label = date .. "  " .. os.date("%H:%M") })
 end
 
 cal:subscribe("routine", update)

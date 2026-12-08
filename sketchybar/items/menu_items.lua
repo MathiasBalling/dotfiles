@@ -12,37 +12,31 @@
 -- "MenuBarAgent,com.apple.menuextra.<name>" for Apple's own items).
 -- Aliases re-find their item on every update, so apps that start after
 -- sketchybar show up on their own.
+--
+-- Tailscale is left out: its capture comes back as a thin strip instead of the
+-- icon.
 local settings = require("settings")
 local colors = require("colors")
+local divider = require("divider")
 
 -- Menu bar items, left to right.
 local apps = {
-  "Tailscale",
   "Vorssaint",
   "AlDente",
 }
 
--- Right items are laid out right to left, so add the rightmost one first.
-local members = {}
-for i = #apps, 1, -1 do
-  local alias = sbar.add("alias", apps[i], {
-    position = "right",
-    alias = {
-      color = settings.items.highlight_color(0),
-    },
-    padding_left = -8,
-    padding_right = -8,
-    background = { drawing = false },
-  })
-  table.insert(members, alias.name)
-end
+-- A captured menu bar item carries about this much empty space on each side.
+local trim = 9
 
--- Shared background behind the group, like the other items.
-sbar.add("bracket", "menu_items.bracket", members, {
-  background = {
-    color = settings.items.colors.background,
-    border_width = 1,
-    border_color = colors.transparent,
-    height = settings.items.height,
-  },
-})
+-- Right items are laid out from the screen edge inwards, so the divider next to
+-- the clock comes first, then the rightmost app.
+divider("divider.menu_items", "right", settings.spacing.right, 0)
+
+for i = #apps, 1, -1 do
+  sbar.add("alias", apps[i], {
+    position = "right",
+    alias = { color = colors.text.bright },
+    padding_left = settings.spacing.right - trim,
+    padding_right = -trim,
+  })
+end
