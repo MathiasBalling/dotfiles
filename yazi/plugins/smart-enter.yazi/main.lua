@@ -1,19 +1,8 @@
 --- @sync entry
+-- Zoxide tracking lives in init.lua (preset zoxide plugin, update_db = true).
 return {
 	entry = function()
 		local h = cx.active.current.hovered
-
-		if h.cha.is_dir then
-			local url = tostring(h.url)
-			url = string.gsub(url, " ", "\\ ")
-			url = string.gsub(url, "&", "\\&")
-
-			ya.emit("shell", {
-				orphan = true,
-				confirm = true,
-				"zoxide add " .. url,
-			})
-		end
 		ya.emit(h and h.cha.is_dir and "enter" or "open", { hovered = true })
 	end,
 }

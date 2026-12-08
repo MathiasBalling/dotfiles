@@ -1,11 +1,10 @@
+# Tokyo Night colours on the yazi 26.9.1 theme keys.
+# Key reference: https://github.com/sxyazi/yazi/blob/main/yazi-config/preset/theme-dark.toml
+
 # : Manager {{{
 
 [mgr]
 cwd = { fg = "#7aa2f7" } # Blue
-
-# Hovered
-hovered = { reversed = true }
-preview_hovered = { underline = true }
 
 # Find
 find_keyword = { fg = "#f7768e", bold = true, italic = true, underline = true } # Red
@@ -29,22 +28,41 @@ border_style = { fg = "#414868" } # Darkened black
 
 # : }}}
 
+
+# : Indicator of hovered file {{{
+
+[indicator]
+current = { reversed = true }
+preview = { underline = true }
+
+# : }}}
+
+
 [tabs]
 # Tab
 active = { bg = "#282C34", fg = "#7aa2f7" }   # Darkened background, Blue text
 inactive = { fg = "#282C34", bg = "#7aa2f7" }
 
+
+# : Mode {{{
+
+# *_main is the mode label, *_alt the segment next to it
+[mode]
+normal_main = { fg = "#414868", bg = "#7aa2f7", bold = true } # Darkened black on Blue
+normal_alt = { fg = "#7aa2f7", bg = "#414868" }               # Blue on Darkened black
+select_main = { fg = "#414868", bg = "#9ece6a", bold = true } # Darkened black on Green
+select_alt = { fg = "#9ece6a", bg = "#414868" }               # Green on Darkened black
+unset_main = { fg = "#414868", bg = "#bb9af7", bold = true }  # Darkened black on Magenta
+unset_alt = { fg = "#bb9af7", bg = "#414868" }                # Magenta on Darkened black
+
+# : }}}
+
+
 # : Status {{{
 
 [status]
-separator_open = ""
-separator_close = ""
-separator_style = { fg = "#7aa2f7", bg = "#414868" } # Blue on Darkened black
-
-# Mode
-mode_normal = { fg = "#414868", bg = "#7aa2f7", bold = true } # Darkened black on Blue
-mode_select = { fg = "#414868", bg = "#9ece6a", bold = true } # Darkened black on Green
-mode_unset = { fg = "#414868", bg = "#bb9af7", bold = true }  # Darkened black on Magenta
+sep_left = { open = "", close = "" }  # Rounded powerline caps
+sep_right = { open = "", close = "" }
 
 # Progress
 progress_label = { fg = "#a9b1d6", bold = true }     # White
@@ -52,28 +70,24 @@ progress_normal = { fg = "#7aa2f7", bg = "#414868" } # Blue on Darkened black
 progress_error = { fg = "#f7768e", bg = "#414868" }  # Red on Darkened black
 
 # Permissions
-permissions_t = { fg = "#7aa2f7" } # Blue
-permissions_r = { fg = "#9ece6a" } # Green
-permissions_w = { fg = "#e0af68" } # Yellow
-permissions_x = { fg = "#f7768e" } # Red
-permissions_s = { fg = "#bb9af7" } # Magenta
+perm_type = { fg = "#7aa2f7" }  # Blue
+perm_read = { fg = "#9ece6a" }  # Green
+perm_write = { fg = "#e0af68" } # Yellow
+perm_exec = { fg = "#f7768e" }  # Red
+perm_sep = { fg = "#bb9af7" }   # Magenta
 
 # : }}}
 
 
-# : Select {{{
+# : Pick {{{
 
-[select]
+[pick]
 border = { fg = "#7aa2f7" }              # Blue
 active = { fg = "#bb9af7", bold = true } # Magenta
 inactive = {}
 
 # : }}}
 
-[pick]
-border = { fg = "#7aa2f7" }
-active = { fg = "#bb9af7", bold = true }
-inactive = {}
 
 # : Input {{{
 
@@ -88,7 +102,7 @@ selected = { reversed = true }
 
 # : Completion {{{
 
-[completion]
+[cmp]
 border = { fg = "#7aa2f7" } # Blue
 
 # : }}}
@@ -102,6 +116,8 @@ title = {}
 hovered = { fg = "#bb9af7", underline = true } # Magenta
 
 # : }}}
+
+
 # : Which {{{
 
 [which]
@@ -109,7 +125,7 @@ mask = { bg = "#414868" }            # Darkened black
 cand = { fg = "#9ece6a" }            # Green
 rest = { fg = "#a9b1d6" }            # White
 desc = { fg = "#bb9af7" }            # Magenta
-separator = "  "
+separator = "  "
 separator_style = { fg = "#626880" } # Darkened gray
 
 # : }}}
@@ -118,10 +134,9 @@ separator_style = { fg = "#626880" } # Darkened gray
 # : Help {{{
 
 [help]
-on = { fg = "#9ece6a" }                     # Green
-run = { fg = "#bb9af7" }                    # Magenta
+chord = { fg = "#9ece6a" }  # Green
+action = { fg = "#bb9af7" } # Magenta
 hovered = { reversed = true, bold = true }
-footer = { fg = "#a9b1d6", bg = "#c6d0f5" } # White on Light gray
 
 # : }}}
 
@@ -130,42 +145,34 @@ footer = { fg = "#a9b1d6", bg = "#c6d0f5" } # White on Light gray
 
 [notify]
 title_info = { fg = "#9ece6a" }  # Green
-title_warn = { fg = "#f7768e" }  # Red
-title_error = { fg = "#e0af68" } # Yellow
+title_warn = { fg = "#e0af68" }  # Yellow
+title_error = { fg = "#f7768e" } # Red
 
 # : }}}
 
 
 # : File-specific styles {{{
-[filetype]
 
+# MIME types have no "x-" prefix. The "**/" prefix also matches files in the
+# trash view, whose MIME types are prefixed with "trash/".
+[filetype]
 rules = [
   # Images
-  { mime = "image/*", fg = "#e0af68" },
+  { mime = "**/image/*", fg = "#e0af68" },
 
   # Media
-  { mime = "video/*", fg = "#f7768e" },
-  { mime = "audio/*", fg = "#f7768e" },
+  { mime = "**/{audio,video}/*", fg = "#f7768e" },
 
   # Archives
-  { mime = "application/zip", fg = "#bb9af7" },
-  { mime = "application/x-tar", fg = "#bb9af7" },
-  { mime = "application/x-bzip*", fg = "#bb9af7" },
-  { mime = "application/x-bzip2", fg = "#bb9af7" },
-  { mime = "application/x-7z-compressed", fg = "#bb9af7" },
-  { mime = "application/x-rar", fg = "#bb9af7" },
-  { mime = "application/x-xz", fg = "#bb9af7" },
+  { mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#bb9af7" },
 
   # Documents
-  { mime = "application/doc", fg = "#9ece6a" },
-  { mime = "application/epub+zip", fg = "#9ece6a" },
-  { mime = "application/pdf", fg = "#9ece6a" },
-  { mime = "application/rtf", fg = "#9ece6a" },
-  { mime = "application/vnd.*", fg = "#9ece6a" },
+  { mime = "**/application/{pdf,doc,rtf,epub+zip}", fg = "#9ece6a" },
+  { mime = "**/application/vnd.*", fg = "#9ece6a" },
 
   # Special files
-  { mime = "*", is = "orphan", fg = "#f29cb4", bg = "#93000a" },
-  { mime = "application/*exec*", fg = "#f7768e" },
+  { url = "*", is = "orphan", fg = "#f29cb4", bg = "#93000a" },
+  { url = "*", is = "exec", fg = "#f7768e" },
 
   # Fallback
   { url = "*", fg = "#c6d0f5" },

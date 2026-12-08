@@ -10,9 +10,10 @@ linemode = "size"
 show_hidden = true
 show_symlink = true
 scrolloff = 5
-mouse_events = ["click", "scroll"]
+mouse_events = ["click", "scroll", "drag"]
 
 [preview]
+wrap = "yes"
 tab_size = 2
 max_width = 1500
 max_height = 2000
@@ -20,12 +21,13 @@ cache_dir = ""
 image_delay = 30
 image_filter = "triangle"
 image_quality = 75
-sixel_fraction = 15
 
 [opener]
+# Linux only: neither viewer is installed on macOS, where the *.pdf rule below
+# falls through to "open" (Preview).
 pdf = [
-  { run = 'sioyek %s 1>/dev/null 2>/dev/null & disown', block = false, for = "unix" },
-  { run = 'zathura %s 1>/dev/null 2>/dev/null & disown', block = false, for = "unix" },
+  { run = "sioyek %s", desc = "sioyek", orphan = true, for = "linux" },
+  { run = "zathura %s", desc = "zathura", orphan = true, for = "linux" },
 ]
 
 [open]
@@ -52,13 +54,11 @@ prepend_rules = [
 ]
 
 [[plugin.prepend_fetchers]]
-id = "git"
 url = "*"
 run = "git"
 group = "git"
 
 [[plugin.prepend_fetchers]]
-id = "git"
 url = "*/"
 run = "git"
 group = "git"

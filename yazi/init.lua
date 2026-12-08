@@ -1,5 +1,8 @@
 require("git"):setup()
 
+-- Add every directory yazi enters to the zoxide database
+require("zoxide"):setup({ update_db = true })
+
 if os.getenv("NVIM") then
 	require("toggle-pane"):entry("min-preview")
 end
