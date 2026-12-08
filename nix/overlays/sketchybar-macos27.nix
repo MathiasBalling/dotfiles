@@ -18,6 +18,14 @@
 # (they reveal the menu bar instead). It lifts the bar above it while the menu
 # bar is hidden.
 #
+# sketchybar-menubaragent-press-live-window.patch is a local fix on top of #893
+# for clicks on aliases. MenuBarAgent has one window per display, and only one
+# of them takes AXPress on the item elements; the others answer
+# kAXErrorActionUnsupported. #893 always presses in the main display's window,
+# so with an external display clicks did nothing. The patch presses the same
+# item (same app, same position among its items) in the other windows when the
+# main one refuses.
+#
 # Remove this overlay (and its import in nix/modules/shared/default.nix) once a
 # release that includes the fixes lands in nixpkgs.
 final: prev: {
@@ -26,6 +34,7 @@ final: prev: {
       ./patches/sketchybar-pr893-menubaragent.patch
       ./patches/sketchybar-menubaragent-reveal-shield.patch
       ./patches/sketchybar-pr892-menubar-reveal-clicks.patch
+      ./patches/sketchybar-menubaragent-press-live-window.patch
     ];
   });
 }

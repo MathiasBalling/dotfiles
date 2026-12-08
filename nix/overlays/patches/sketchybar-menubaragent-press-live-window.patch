@@ -1,0 +1,167 @@
+diff --git a/src/menubar_agent.m b/src/menubar_agent.m
+--- a/src/menubar_agent.m
++++ b/src/menubar_agent.m
+@@ -346,7 +346,64 @@
+     return g_cached_count;
+   }
+ }
++
++// One child of a MenuBarAgent window: the element of the item it shows and
++// the app that owns it.
++struct menubar_agent_child {
++  AXUIElementRef element;
++  pid_t owner;
++  CGRect frame;
++};
++
++static int menubar_agent_copy_window_children(AXUIElementRef window,
++                                              pid_t agent_pid,
++                                              struct menubar_agent_child** out) {
++  *out = NULL;
++  CFArrayRef children = ax_copy_children(window);
++  if (!children) return 0;
+ 
++  int child_count = CFArrayGetCount(children);
++  struct menubar_agent_child* list = calloc(child_count > 0 ? child_count : 1,
++                                            sizeof(struct menubar_agent_child));
++  int count = 0;
++  for (int i = 0; i < child_count; i++) {
++    AXUIElementRef child = (AXUIElementRef)CFArrayGetValueAtIndex(children, i);
++    CGRect frame;
++    if (!ax_get_frame(child, &frame) || frame.size.width <= 0) continue;
++
++    AXUIElementRef element = NULL;
++    pid_t owner = menubar_agent_resolve_owner(child, agent_pid, NULL, &element);
++    if (!element) continue;
++    list[count++] = (struct menubar_agent_child){ element, owner, frame };
++  }
++  CFRelease(children);
++
++  *out = list;
++  return count;
++}
++
++static void menubar_agent_window_children_free(struct menubar_agent_child* list,
++                                               int count) {
++  if (!list) return;
++  for (int i = 0; i < count; i++) CFRelease(list[i].element);
++  free(list);
++}
++
++// Position of an item among the items of the same app, counted from the left.
++// It stays the same in the windows of all displays.
++static int menubar_agent_owner_rank(struct menubar_agent_child* list,
++                                    int count,
++                                    int index) {
++  int rank = 0;
++  for (int i = 0; i < count; i++) {
++    if (list[i].owner == list[index].owner
++        && list[i].frame.origin.x < list[index].frame.origin.x) {
++      rank++;
++    }
++  }
++  return rank;
++}
++
+ bool menubar_agent_press(CGRect frame) {
+   @autoreleasepool {
+     pid_t agent_pid = menubar_agent_pid();
+@@ -357,38 +414,73 @@
+     AXUIElementSetMessagingTimeout(agent, MENUBAR_AGENT_MESSAGING_TIMEOUT);
+ 
+     CGRect window_frame = CGRectNull;
+-    AXUIElementRef window = menubar_agent_copy_main_window(agent,
+-                                                           &window_frame);
+-    CFRelease(agent);
+-    if (!window) return false;
++    AXUIElementRef main_window = menubar_agent_copy_main_window(agent,
++                                                                &window_frame);
++    if (!main_window) {
++      CFRelease(agent);
++      return false;
++    }
+ 
+-    CFArrayRef children = ax_copy_children(window);
+-    CFRelease(window);
+-    if (!children) return false;
+-
++    // The item was captured from the main display's window, so find it there
++    struct menubar_agent_child* list = NULL;
++    int count = menubar_agent_copy_window_children(main_window,
++                                                   agent_pid,
++                                                   &list              );
+     CGPoint center = CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame));
+-    bool pressed = false;
+-    int child_count = CFArrayGetCount(children);
+-    for (int i = 0; i < child_count; i++) {
+-      AXUIElementRef child = (AXUIElementRef)CFArrayGetValueAtIndex(children,
+-                                                                    i       );
+-      CGRect child_frame;
+-      if (!ax_get_frame(child, &child_frame)
+-          || !CGRectContainsPoint(child_frame, center)) {
+-        continue;
++    int target = -1;
++    for (int i = 0; i < count; i++) {
++      if (CGRectContainsPoint(list[i].frame, center)) {
++        target = i;
++        break;
+       }
++    }
+ 
+-      AXUIElementRef element = NULL;
+-      menubar_agent_resolve_owner(child, agent_pid, NULL, &element);
+-      if (!element) break;
+-
+-      pressed = AXUIElementPerformAction(element, kAXPressAction)
++    bool pressed = false;
++    pid_t owner = 0;
++    int rank = 0;
++    if (target >= 0) {
++      owner = list[target].owner;
++      rank = menubar_agent_owner_rank(list, count, target);
++      pressed = AXUIElementPerformAction(list[target].element, kAXPressAction)
+                 == kAXErrorSuccess;
+-      CFRelease(element);
+-      break;
+     }
++    menubar_agent_window_children_free(list, count);
+ 
+-    CFRelease(children);
++    // MenuBarAgent has one window per display, but only one of them takes
++    // presses (kAXErrorActionUnsupported from the others), and it need not be
++    // the main display's. Press the same item in the other windows.
++    if (!pressed && target >= 0) {
++      CFArrayRef windows = (CFArrayRef)ax_copy_attribute(agent,
++                                                         kAXWindowsAttribute);
++      if (windows && CFGetTypeID(windows) == CFArrayGetTypeID()) {
++        int window_count = CFArrayGetCount(windows);
++        for (int w = 0; w < window_count && !pressed; w++) {
++          AXUIElementRef window = (AXUIElementRef)CFArrayGetValueAtIndex(windows,
++                                                                         w      );
++          if (CFEqual(window, main_window)) continue;
++
++          struct menubar_agent_child* other = NULL;
++          int other_count = menubar_agent_copy_window_children(window,
++                                                               agent_pid,
++                                                               &other    );
++          for (int i = 0; i < other_count; i++) {
++            if (other[i].owner != owner
++                || menubar_agent_owner_rank(other, other_count, i) != rank) {
++              continue;
++            }
++            pressed = AXUIElementPerformAction(other[i].element,
++                                               kAXPressAction   )
++                      == kAXErrorSuccess;
++            break;
++          }
++          menubar_agent_window_children_free(other, other_count);
++        }
++      }
++      if (windows) CFRelease(windows);
++    }
++
++    CFRelease(main_window);
++    CFRelease(agent);
+     return pressed;
+   }
+ }
