@@ -115,6 +115,11 @@ in
               enable = true;
               source = config.lib.file.mkOutOfStoreSymlink "/Users/${user}/dotfiles/ghostty/config";
             };
+            ".config/sioyek" = {
+              enable = true;
+              source = config.lib.file.mkOutOfStoreSymlink "/Users/${user}/dotfiles/sioyek";
+              recursive = true;
+            };
             ".config/neovide/config.toml" = {
               enable = true;
               source = config.lib.file.mkOutOfStoreSymlink "/Users/${user}/dotfiles/neovide/config.toml";
@@ -124,6 +129,10 @@ in
         };
 
         manual.manpages.enable = false;
+
+        # Copy .app bundles instead of symlinking them so Spotlight and Alfred index them
+        targets.darwin.copyApps.enable = true;
+        targets.darwin.linkApps.enable = false;
       };
   };
 

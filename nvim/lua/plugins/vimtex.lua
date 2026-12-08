@@ -15,7 +15,11 @@ return {
       vim.g.vimtex_quickfix_method = vim.fn.executable("pplatex") == 1 and "pplatex" or "latexlog"
       -- VimTex
       -- vim.g.vimtex_view_method = "zathura"
-      vim.g.vimtex_view_general_viewer = "zathura"
+      if vim.fn.has("mac") == 1 then
+        vim.g.vimtex_view_method = "sioyek"
+      else
+        vim.g.vimtex_view_general_viewer = "zathura"
+      end
       vim.g.vimtex_mappings_enabled = 0
       vim.g.vimtex_imaps_enabled = 0
       vim.g.vimtex_compiler_latexmk = {
