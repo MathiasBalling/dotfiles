@@ -1,5 +1,6 @@
 require("items.aerospace")
 require("items.spaces")
+require("items.mode")
 require("items.calendar")
 require("items.menu_items")
 require("items.active_app")

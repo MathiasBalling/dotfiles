@@ -4,14 +4,15 @@ local icons = require("icons")
 return {
   paddings = 3,
   group_paddings = 5,
+  -- AeroSpace binding modes, shown by items/mode.lua ("main" is hidden)
   modes = {
-    main = {
-      icon = icons.rebel,
-      color = colors.white,
-    },
     service = {
-      icon = icons.nuke,
+      icon = icons.aerospace.mode.service,
       color = 0xffff9e64,
+    },
+    resize = {
+      icon = icons.aerospace.mode.resize,
+      color = colors.blue,
     },
   },
   bar = {

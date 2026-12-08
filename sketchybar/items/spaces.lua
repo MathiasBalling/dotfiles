@@ -72,13 +72,15 @@ local function remove_space(workspace)
   spaces[workspace] = nil
 end
 
--- Keep the workspace items in sorted order, in front of the active app items.
+-- Keep the workspace items in sorted order, followed by the binding mode
+-- (items/mode.lua) and the active app items.
 local function reorder()
   local names = {}
   for _, workspace in ipairs(order) do
     table.insert(names, "item." .. workspace)
     table.insert(names, "item." .. workspace .. "padding")
   end
+  table.insert(names, "aerospace_mode")
   table.insert(names, "active_app_spacer")
   table.insert(names, "active_app")
   sbar.exec("sketchybar --reorder " .. table.concat(names, " "))
