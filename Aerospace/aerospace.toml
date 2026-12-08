@@ -2,6 +2,8 @@ config-version = 2
 
 # Start AeroSpace at login
 start-at-login = true
+# Reload the config whenever the file changes
+auto-reload-config = true
 # Available commands: https://nikitabobko.github.io/AeroSpace/commands
 after-login-command = []
 # Available commands : https://nikitabobko.github.io/AeroSpace/commands
@@ -14,6 +16,11 @@ exec-on-workspace-change = [
   '/bin/bash',
   '-c',
   'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE',
+]
+
+# Show the active binding mode in sketchybar (items/mode.lua)
+on-mode-changed = [
+  'exec-and-forget sketchybar --trigger aerospace_mode_change MODE=$(aerospace list-modes --current)',
 ]
 
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
@@ -34,6 +41,31 @@ key-mapping.preset = 'qwerty'
 # Mouse follows focus when focused monitor/window changes
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 # on-focus-changed = ['move-mouse window-lazy-center']
+
+################################ Window rules ##################################
+################################################################################
+# Must stay above the first [table] header, or TOML puts it inside that table.
+# See: https://nikitabobko.github.io/AeroSpace/guide#on-window-detected-callback
+on-window-detected = [
+  # Terminal and editor on workspace 9
+  {
+    if = 'test %{app-bundle-id} = com.github.wez.wezterm || test %{app-bundle-id} = com.neovide.neovide',
+    run = 'move-node-to-workspace 9',
+  },
+  # Browsers on workspace 0
+  # {
+  #   if = 'test %{app-bundle-id} = company.thebrowser.Browser || test %{app-bundle-id} = app.zen-browser.zen',
+  #   run = 'move-node-to-workspace 0',
+  # },
+  # Obsidian on workspace 8
+  # { if = 'test %{app-bundle-id} = md.obsidian', run = 'move-node-to-workspace 8' },
+
+  # Float by default (add `|| test %{app-bundle-id} = com.autodesk.fusion360` for Fusion)
+  {
+    if = 'test %{app-bundle-id} = com.apple.FaceTime || test %{app-bundle-id} = com.macpaw.CleanMyMac4 || test %{app-bundle-id} = com.apple.ActivityMonitor',
+    run = 'layout floating',
+  },
+]
 
 [gaps]
 inner.horizontal = [{ monitor."built-in.*" = 5 }, 10]
@@ -85,10 +117,11 @@ shift-alt-l = 'focus right --boundaries all-monitors-outer-frame --boundaries-ac
 # alt-up = 'focus up --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors'
 # alt-right = 'focus right --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors'
 
-alt-ctrl-h = 'move left'
-alt-ctrl-j = 'move down'
-alt-ctrl-k = 'move up'
-alt-ctrl-l = 'move right'
+# At the monitor edge, move the window onto the neighbouring monitor
+alt-ctrl-h = 'move left --boundaries all-monitors-outer-frame'
+alt-ctrl-j = 'move down --boundaries all-monitors-outer-frame'
+alt-ctrl-k = 'move up --boundaries all-monitors-outer-frame'
+alt-ctrl-l = 'move right --boundaries all-monitors-outer-frame'
 
 # Join with
 shift-alt-ctrl-h = 'join-with left'
@@ -130,8 +163,8 @@ shift-alt-ctrl-7 = ['move-node-to-workspace 7', 'workspace 7']
 shift-alt-ctrl-8 = ['move-node-to-workspace 8', 'workspace 8']
 shift-alt-ctrl-9 = ['move-node-to-workspace 9', 'workspace 9']
 
-# Exec to switch to the next workspace
-alt-tab = 'exec-and-forget aerospace list-workspaces --monitor focused --empty no | aerospace workspace --wrap-around next'
+# Cycle through the non-empty workspaces on the focused monitor
+alt-tab = 'list-workspaces --monitor focused --empty no | workspace --stdin --wrap-around next'
 shift-alt-tab = 'workspace-back-and-forth'
 
 # Mode switcher
@@ -190,10 +223,10 @@ k = 'focus up --boundaries all-monitors-outer-frame --boundaries-action wrap-aro
 l = 'focus right --boundaries all-monitors-outer-frame --boundaries-action wrap-around-all-monitors'
 
 # Move
-alt-h = 'move left'
-alt-j = 'move down'
-alt-k = 'move up'
-alt-l = 'move right'
+alt-h = 'move left --boundaries all-monitors-outer-frame'
+alt-j = 'move down --boundaries all-monitors-outer-frame'
+alt-k = 'move up --boundaries all-monitors-outer-frame'
+alt-l = 'move right --boundaries all-monitors-outer-frame'
 
 # Join with
 alt-ctrl-h = 'join-with left'
@@ -208,46 +241,6 @@ alt-p = 'move-node-to-monitor --wrap-around prev'
 alt-n = 'move-node-to-monitor --wrap-around next'
 alt-ctrl-p = 'move-workspace-to-monitor --wrap-around prev'
 alt-ctrl-n = 'move-workspace-to-monitor --wrap-around next'
-
-
-################################ Window rules ######################s###########
-################################################################################
-
-# Wezterm
-[[on-window-detected]]
-if.app-name-regex-substring = 'wezterm'
-run = 'move-node-to-workspace 9'
-# # Neovide
-[[on-window-detected]]
-if.app-name-regex-substring = 'neovide'
-run = 'move-node-to-workspace 9'
-# # Arc
-# [[on-window-detected]]
-# if.app-id = 'company.thebrowser.Browser'
-# run = 'move-node-to-workspace 0'
-# # Zen browser
-# [[on-window-detected]]
-# if.app-id = 'app.zen-browser.zen'
-# run = 'move-node-to-workspace 0'
-# Obsidian
-# [[on-window-detected]]
-# if.app-id = 'md.obsidian'
-# run = 'move-node-to-workspace 8'
-
-###
-# Set floating default
-[[on-window-detected]]
-if.app-id = 'com.apple.FaceTime'
-run = 'layout floating'
-[[on-window-detected]]
-if.app-id = 'com.macpaw.CleanMyMac4'
-run = 'layout floating'
-[[on-window-detected]]
-if.app-id = 'com.apple.ActivityMonitor'
-run = 'layout floating'
-# [[on-window-detected]]
-# if.app-id = 'com.autodesk.fusion360'
-# run = 'layout floating'
 
 [workspace-to-monitor-force-assignment]
 1 = 'main'
