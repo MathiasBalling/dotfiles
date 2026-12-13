@@ -240,7 +240,23 @@ local function refresh()
       sbar.exec("aerospace list-windows --focused --format '%{window-id}'", function(focused)
         -- Empty when no window has focus (e.g. an empty workspace).
         local focused_id = tostring(focused):match("%d+")
-        render(names, focused_workspace, windows, focused_id and tonumber(focused_id))
+
+        -- persistent-workspaces in aerospace.toml keeps 0-9 alive while empty,
+        -- so draw only workspaces with windows, plus the focused one.
+        local occupied = {}
+        if type(windows) == "table" then
+          for _, window in ipairs(windows) do
+            occupied[window.workspace] = true
+          end
+        end
+        local shown = {}
+        for _, workspace in ipairs(names) do
+          if occupied[workspace] or workspace == focused_workspace then
+            table.insert(shown, workspace)
+          end
+        end
+
+        render(shown, focused_workspace, windows, focused_id and tonumber(focused_id))
         done()
       end)
     end)
