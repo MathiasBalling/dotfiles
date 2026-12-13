@@ -12,4 +12,5 @@ return {
     dim = 0x66ffffff, -- 40%
   },
   divider = 0x26ffffff, -- 15%
+  tint = 0x14ffffff, -- 8%, behind the focused monitor's workspaces
 }
