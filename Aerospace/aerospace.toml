@@ -38,6 +38,10 @@ default-root-container-orientation = 'auto'
 # Key mapping
 key-mapping.preset = 'qwerty'
 
+# Keep 0-9 alive while empty. When a monitor connects or disconnects, AeroSpace
+# then reuses one of these instead of creating a new workspace named 10.
+persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
+
 # Mouse follows focus when focused monitor/window changes
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 # Tell sketchybar about every focus change, so it can light the focused
